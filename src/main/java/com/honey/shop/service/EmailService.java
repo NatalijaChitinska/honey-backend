@@ -67,7 +67,11 @@ public class EmailService {
 
                                 javaMailSender.send(mimeMessage);
                             } catch (MessagingException | IOException e) {
-                                e.printStackTrace();
+                                log.error(
+                                        "Failed to send HTML email using template {} to {}",
+                                        emailTemplate.getHtmlTemplate(),
+                                        email,
+                                        e);
                             }
                         });
         thread.start();

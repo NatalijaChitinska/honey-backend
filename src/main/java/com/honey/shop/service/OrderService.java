@@ -23,6 +23,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 
@@ -49,7 +50,7 @@ public class OrderService {
         String orderNumber = "ORD-" + String.format("%04d", ORDER_SEQUENCE.getAndIncrement());
 
         Order order = Order.builder()
-                .orderNumber(orderNumber)
+                .orderNumber("TMP-" + UUID.randomUUID()) //temporary order number, will be updated after saving to DB
                 .customerName(request.getCustomerName())
                 .customerEmail(request.getCustomerEmail())
                 .shippingAddress(request.getShippingAddress())
@@ -61,11 +62,19 @@ public class OrderService {
                 .updatedAt(now)
                 .orderItems(new ArrayList<>())
                 .build();
+        order = orderRepository.save(order);
+        order.setOrderNumber(formatOrderNumber(order.getId()));
 
         for (var itemRequest : request.getItems()) {
             Product product = productRepository.findById(itemRequest.getProductId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Product", itemRequest.getProductId()));
+                    .orElseThrow(() -> new ResourceNotFoundException(RESOURCE_PRODUCT, itemRequest.getProductId()));
             if (product.getStock() < itemRequest.getQuantity()) {
+                throw new BadRequestException("Insufficient stock for product: " + product.getName());
+            }
+            int updatedRows = productRepository.decrementStockIfEnough(
+                    product.getId(),
+                    itemRequest.getQuantity());
+            if (updatedRows == 0) {
                 throw new BadRequestException("Insufficient stock for product: " + product.getName());
             }
 
@@ -83,12 +92,11 @@ public class OrderService {
 
         sendReceiptToUser(order);
         eventPublisher.publishEvent(new OrderCreatedEvent(order));
-        for (var item : order.getOrderItems()) {
-            Product product = item.getProduct();
-            product.setStock(product.getStock() - item.getQuantity());
-            productRepository.save(product);
-        }
         return response;
+    }
+
+    private String formatOrderNumber(Long orderId) {
+        return "ORD-" + String.format("%04d", orderId);
     }
 
     @Transactional(readOnly = true)
