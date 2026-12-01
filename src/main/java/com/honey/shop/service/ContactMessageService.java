@@ -20,7 +20,6 @@ public class ContactMessageService {
                 .email(request.getEmail())
                 .phoneNumber(request.getPhoneNumber())
                 .message(request.getMessage())
-                .createdAt(request.getCreatedAt())
                 .build();
 
         ContactMessage savedContactMessage = contactMessageRepository.save(contactMessage);

@@ -3,7 +3,7 @@ package com.honey.shop.domain;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 
 @Entity
@@ -32,5 +32,5 @@ public class ContactMessage {
     private String message;
 
     @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
+    private Instant createdAt;
 }
