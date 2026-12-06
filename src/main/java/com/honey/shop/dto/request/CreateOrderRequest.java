@@ -40,6 +40,7 @@ public class CreateOrderRequest {
     @ValidPhone
     private String customerPhone;
 
+    @Size(max = 1000, message = "Забелешката не смее да биде подолга од 1000 карактери")
     private String notes;
 
     @NotEmpty(message = "At least one order item is required")

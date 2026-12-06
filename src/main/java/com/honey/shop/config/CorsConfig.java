@@ -4,12 +4,11 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-import org.springframework.web.filter.CorsFilter;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Configuration
 public class CorsConfig {
@@ -23,22 +22,22 @@ public class CorsConfig {
     @Value("${app.cors.allow-credentials:true}")
     private boolean allowCredentials;
 
+    /** Used by Spring Security's cors() so preflight requests are answered before authentication. */
     @Bean
-    public CorsFilter corsFilter() {
+    public CorsConfigurationSource corsConfigurationSource() {
         List<String> allowedOrigins = Arrays.stream(allowedOriginsConfig.split(","))
                 .map(String::trim)
                 .filter(s -> !s.isEmpty())
-                .collect(Collectors.toList());
+                .toList();
 
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(allowedOrigins);
-        config.setAllowedMethods(Arrays.asList(allowedMethods.split(",")));
+        config.setAllowedMethods(Arrays.stream(allowedMethods.split(",")).map(String::trim).toList());
         config.setAllowedHeaders(List.of("Content-Type", "Authorization", "X-Cart-Token", "Accept"));
         config.setAllowCredentials(allowCredentials);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", config);
-
-        return new CorsFilter(source);
+        return source;
     }
 }

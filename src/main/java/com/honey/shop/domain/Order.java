@@ -53,7 +53,7 @@ public class Order {
     @ValidPhone
     private String customerPhone;
 
-    @Column()
+    @Column(length = 1000)
     private String notes;
 
     @Enumerated(EnumType.STRING)
