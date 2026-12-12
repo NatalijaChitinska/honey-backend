@@ -1,6 +1,5 @@
 package com.honey.shop.dto.request;
 
-import com.honey.shop.domain.annotation.ValidPhone;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
