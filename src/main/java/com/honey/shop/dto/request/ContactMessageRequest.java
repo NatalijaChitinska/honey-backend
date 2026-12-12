@@ -22,7 +22,6 @@ public class ContactMessageRequest {
     @Size(max = 255)
     private String email;
 
-    @ValidPhone
     private String phoneNumber;
 
     @NotBlank(message = "Ова поле е задолжително")
