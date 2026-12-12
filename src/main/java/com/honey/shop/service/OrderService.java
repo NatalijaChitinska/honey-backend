@@ -17,6 +17,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.util.HtmlUtils;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -118,7 +121,7 @@ public class OrderService {
         String itemsText = order.getOrderItems().stream()
                 .map(item -> String.format(
                         "%s x %d (%s ден.)",
-                        item.getProduct().getName(),
+                        HtmlUtils.htmlEscape(item.getProduct().getName()),
                         item.getQuantity(),
                         item.getUnitPrice().toString()
                 ))
@@ -146,19 +149,27 @@ public class OrderService {
             }
         }
         if (order.getNotes() != null && StringUtils.isNotBlank(order.getNotes())){
-            notes.append(formatNotesHtml(order.getNotes(), deliveryNotes));
+            notes.append(formatNotesHtml(HtmlUtils.htmlEscape(order.getNotes()), deliveryNotes));
         }
 
-        content.put("name", order.getCustomerName());
+        // Everything customer-supplied is HTML-escaped; the values go into an HTML email
+        content.put("name", HtmlUtils.htmlEscape(order.getCustomerName()));
         content.put("order", itemsText);
         content.put("total", total.toString());
         content.put("orderNumber", order.getOrderNumber());
-        content.put("address", order.getShippingAddress() + " - " + order.getCity());
-        content.put("phone", order.getCustomerPhone());
+        content.put("address", HtmlUtils.htmlEscape(order.getShippingAddress() + " - " + order.getCity()));
+        content.put("phone", HtmlUtils.htmlEscape(order.getCustomerPhone()));
         content.put("deliveryHtml", deliveryHtml);
         content.put("notes", notes.toString().isEmpty() ? deliveryNotes: notes.toString());
 
-        emailService.sendHtmlEmail(content, EmailTemplate.USER_ORDER_RECEIPT, order.getCustomerEmail());
+        // Send only once the order transaction has committed (the send itself is async)
+        String customerEmail = order.getCustomerEmail();
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                emailService.sendHtmlEmail(content, EmailTemplate.USER_ORDER_RECEIPT, customerEmail);
+            }
+        });
     }
 
     private String formatDeliveryHtml() {

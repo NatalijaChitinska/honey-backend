@@ -1,4 +1,5 @@
-# Optional: use with -Dspring.profiles.active=dev to auto-create/update schema (e.g. local run)
+# Local run against a local PostgreSQL: -Dspring.profiles.active=dev
+# Create the DB first: createdb honey_dev. Flyway builds the schema on startup.
 spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/honey_dev
@@ -6,33 +7,26 @@ spring:
     password: postgres
 
   jpa:
-    hibernate:
-      ddl-auto: validate
     show-sql: true
-#  jpa:
-#    hibernate:
-#      ddl-auto: update
+    properties:
+      hibernate:
+        format_sql: true
+
+  # Local mail catcher (e.g. MailHog / smtp4dev) on port 1025
   mail:
-    port: 1025
     host: localhost
-    username: no-reply@ormed.com
+    port: 1025
+    username: no-reply@localhost
     password:
     properties:
       mail:
         smtp:
-          port: 1025
           auth: false
           starttls:
             enable: false
 
-# CORS: allow frontend to call the API (adjust origins for your frontend URL)
+# Dev-only admin login for GET /api/orders (user: admin). Never use this value outside local dev.
 app:
-  cors:
-    allowed-origins:
-      - http://localhost:3000
-      - http://localhost:5173
-      - http://localhost:4173
-      - http://127.0.0.1:3000
-      - http://127.0.0.1:5173
-    allowed-methods: GET,POST,PUT,PATCH,DELETE,OPTIONS
-    allow-credentials: true
+  security:
+    admin:
+      password: dev-admin

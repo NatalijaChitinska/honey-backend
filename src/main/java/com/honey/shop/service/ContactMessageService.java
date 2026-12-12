@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 public class ContactMessageService {
     private final ContactMessageRepository contactMessageRepository;
     private final ContactMessageMapper contactMessageMapper;
+    private final EmailService emailService;
 
     public ContactMessageResponse create(ContactMessageRequest request) {
         ContactMessage contactMessage = ContactMessage.builder()
@@ -20,9 +21,11 @@ public class ContactMessageService {
                 .email(request.getEmail())
                 .phoneNumber(request.getPhoneNumber())
                 .message(request.getMessage())
+                .createdAt(java.time.Instant.now())
                 .build();
 
         ContactMessage savedContactMessage = contactMessageRepository.save(contactMessage);
+        emailService.sendContactMessageNotification(savedContactMessage);
         return contactMessageMapper.toResponse(savedContactMessage);
     }
 }
