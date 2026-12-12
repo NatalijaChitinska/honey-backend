@@ -1,6 +1,5 @@
 package com.honey.shop.dto.request;
 
-import com.honey.shop.domain.annotation.ValidPhone;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -22,7 +21,6 @@ public class ContactMessageRequest {
     @Size(max = 255)
     private String email;
 
-    @ValidPhone
     private String phoneNumber;
 
     @NotBlank(message = "Ова поле е задолжително")
