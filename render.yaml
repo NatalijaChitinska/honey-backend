@@ -1,0 +1,81 @@
+# Render Blueprint: stable TEST environment for the Honey Shop backend.
+# Docs: https://render.com/docs/blueprint-spec
+#
+# Creates: a Docker web service (built from ./Dockerfile, profile "prod") + a managed PostgreSQL database.
+# Deploys automatically on every push to main, but only after the GitHub Actions CI checks pass.
+# Values marked "sync: false" are secrets: Render asks for them when you create the Blueprint.
+# They are never stored in this file.
+
+services:
+  - type: web
+    name: honey-backend-test
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    branch: main
+    region: frankfurt
+    # free: sleeps after 15 min without traffic, ~1 min (or more for Spring Boot) to wake up.
+    # For an always-on test env choose a paid instance type here or in the dashboard.
+    plan: free
+    healthCheckPath: /actuator/health/readiness
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+
+      # Database: the JDBC URL is assembled by Spring from the parts below (nested placeholders).
+      - key: DB_URL
+        value: jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}
+      - key: DB_HOST
+        fromDatabase:
+          name: honey-db-test
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: honey-db-test
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: honey-db-test
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: honey-db-test
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: honey-db-test
+          property: password
+
+      # Frontend origin(s), comma-separated, exact scheme + host, no trailing slash
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+
+      # Admin login for GET /api/orders (user "admin" unless ADMIN_USERNAME is set)
+      - key: ADMIN_PASSWORD
+        sync: false
+
+      # Mail: use a sandbox SMTP (e.g. Mailtrap) so test orders never email real customers
+      - key: MAIL_HOST
+        sync: false
+      - key: MAIL_PORT
+        sync: false
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
+      - key: MAIL_FROM_EMAIL
+        sync: false
+      - key: ADMIN_NOTIFICATION_EMAIL
+        sync: false
+
+databases:
+  - name: honey-db-test
+    databaseName: honey_dev
+    user: honey_admin
+    # No password field: Render generates a strong password and passes it to the app (DB_PASSWORD above).
+    region: frankfurt          # same region as the web service, so it connects over the internal network
+    postgresMajorVersion: "16"
+    # Paid plan on purpose: a free Render Postgres expires after 30 days and has no backups.
+    # Change to "free" only if you accept losing the test data.
+    plan: 0.1c-256mb
